@@ -1,0 +1,111 @@
+-- LocalScript inside StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+-- 1. Create the ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "SizeChangerGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+-- 2. Create the Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "SizeChangerFrame"
+mainFrame.Size = UDim2.new(0, 160, 0, 260)
+mainFrame.Position = UDim2.new(1, -180, 0, 50)
+mainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true 
+mainFrame.Parent = screenGui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 8)
+frameCorner.Parent = mainFrame
+
+-- 3. Create the Title Label
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "Title"
+titleLabel.Size = UDim2.new(1, 0, 0, 30)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Size Changer (VR Fix)"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 14
+titleLabel.Font = Enum.Font.SourceSansBold
+titleLabel.Parent = mainFrame
+
+-- 4. Layout
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 5)
+listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = mainFrame
+
+local padding = Instance.new("UIPadding")
+padding.PaddingTop = UDim.new(0, 35)
+padding.Parent = mainFrame
+
+-- 5. Sizes Button Data
+local sizes = {
+	{Name = "Big: 150%",   Scale = 1.5},
+	{Name = "Moderate: 125%", Scale = 1.25},
+	{Name = "Normal: 100%", Scale = 1.0},
+	{Name = "Medium: 75%",  Scale = 0.75},
+	{Name = "Half: 50%",    Scale = 0.5},
+	{Name = "Small: 25%",   Scale = 0.25},
+	{Name = "Ant: 10%",     Scale = 0.1}
+}
+
+-- Create a hidden value tracker to bridge TweenService and :ScaleTo()
+local currentScaleTracker = Instance.new("NumberValue")
+currentScaleTracker.Value = 1.0
+currentScaleTracker.Parent = script
+
+-- Continuously apply the scale value to the character whenever it updates
+RunService.RenderStepped:Connect(function()
+	local character = workspace:FindFirstChild(Players.LocalPlayer.Name)
+	if character then
+		character:ScaleTo(currentScaleTracker.Value)
+	end
+end)
+
+-- 6. Smooth Scale Function
+local activeTween = nil
+local function smoothScale(targetScale)
+	-- If a scale animation is already playing, stop it
+	if activeTween then
+		activeTween:Cancel()
+	end
+
+	-- 1.5 seconds transition time
+	local tweenInfo = TweenInfo.new(1.5, Enum.EasingStyle.Cubic, Enum.EasingDirection.InOut)
+	
+	-- Tween our scale tracker variable smoothly
+	activeTween = TweenService:Create(currentScaleTracker, tweenInfo, {Value = targetScale})
+	activeTween:Play()
+end
+
+-- 7. Generate Buttons
+for i, sizeInfo in ipairs(sizes) do
+	local btn = Instance.new("TextButton")
+	btn.Name = sizeInfo.Name
+	btn.Size = UDim2.new(0, 140, 0, 25)
+	btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	btn.BorderSizePixel = 0
+	btn.Text = sizeInfo.Name
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.TextSize = 14
+	btn.Font = Enum.Font.SourceSans
+	btn.LayoutOrder = i
+	btn.Parent = mainFrame
+	
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 4)
+	btnCorner.Parent = btn
+
+	btn.MouseButton1Click:Connect(function()
+		smoothScale(sizeInfo.Scale)
+	end)
+end
